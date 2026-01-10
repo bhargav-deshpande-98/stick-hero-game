@@ -18,6 +18,15 @@ import {
   initAudio,
 } from '@/lib/game'
 
+// Flutter Bridge type definition
+declare global {
+  interface Window {
+    FlutterBridge?: {
+      postMessage: (message: string) => void
+    }
+  }
+}
+
 const STORAGE_KEY = 'stick-hero-highscore'
 
 function loadHighScore(): number {
@@ -263,6 +272,15 @@ export function useGame(canvasRef: React.RefObject<HTMLCanvasElement | null>) {
         if (player.y > config.height + 100) {
           game.state = 'gameover'
           game.particles = createFallParticles(player.x, config.groundY)
+
+          // Notify Flutter app about game end
+          if (window.FlutterBridge) {
+            window.FlutterBridge.postMessage(JSON.stringify({
+              event: 'gameEnd',
+              score: game.score,
+              highScore: game.highScore
+            }))
+          }
         }
         break
     }
